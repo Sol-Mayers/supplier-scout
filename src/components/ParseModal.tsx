@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SOURCES } from "../data/catalog";
-import { probeParser, runSource } from "../lib/parse";
+import { runSource } from "../lib/parse";
 import { useApp } from "../store/AppContext";
 import type { SourceRun } from "../types";
 import { Close, Refresh } from "./icons";
@@ -9,39 +9,22 @@ interface Row extends SourceRun {
   message?: string;
 }
 
+/**
+ * Прогон источников. Карточки берутся из локального набора замоканных
+ * поставщиков (src/data/suppliers.ts) — сетевых запросов к внешним API нет.
+ */
 export function ParseModal({ onClose }: { onClose: () => void }) {
   const { state, addDiscovered, patch } = useApp();
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(false);
   const [running, setRunning] = useState(false);
-  const [parser, setParser] = useState<{
-    online: boolean;
-    hasKey: boolean;
-    note?: string;
-  }>({
-    online: false,
-    hasKey: false,
-  });
-  const [summary, setSummary] = useState<{
-    added: number;
-    anyLive: boolean;
-  } | null>(null);
+  const [summary, setSummary] = useState<{ added: number } | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // Город и категория берутся из текущих фильтров — иначе парсер не знает, где искать.
+  // Город и категория берутся из текущих фильтров — для подписи прогона.
   const city = state.filters.city || state.city || "";
   const category = state.filters.categories[0] ?? null;
   const total = SOURCES.length;
-
-  useEffect(() => {
-    let alive = true;
-    probeParser().then((p) => {
-      if (alive) setParser(p);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
@@ -63,7 +46,6 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
     controllerRef.current = new AbortController();
     const sig = controllerRef.current.signal;
     let added = 0;
-    let anyLive = false;
 
     for (const src of SOURCES) {
       if (sig.aborted) break;
@@ -77,7 +59,6 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
         limit: 12,
       });
 
-      if (run.mode === "live") anyLive = true;
       if (run.records && run.records.length > 0) {
         addDiscovered(run.records);
         added += run.records.length;
@@ -109,7 +90,7 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
     }
     setRunning(false);
     setDone(true);
-    setSummary({ added, anyLive });
+    setSummary({ added });
   }, [addDiscovered, category, city, patch]);
 
   const stop = useCallback(() => {
@@ -142,36 +123,19 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div
-          className={`parser-banner ${parser.online && parser.hasKey ? "live" : "off"}`}
-        >
-          {parser.online && parser.hasKey ? (
+        <div className="parser-banner off">
+          <b>Локальные данные.</b> Карточки берутся из замоканных поставщиков
+          (src/data/suppliers.ts), без запросов к внешним API.
+          {city && (
             <>
-              <b>Live-режим включён</b> — ключ 2ГИС загружен, карточки берутся
-              из источника.
-              {city && (
-                <>
-                  {" "}
-                  Ищем в городе <b>{city || "Москва"}</b>
-                </>
-              )}
-              {category && (
-                <>
-                  {" "}
-                  · категория <b>{category}</b>
-                </>
-              )}
+              {" "}
+              Город в прогоне: <b>{city || "Москва"}</b>
             </>
-          ) : parser.online ? (
+          )}
+          {category && (
             <>
-              <b>Парсер поднят, но ключ не задан.</b> Скопируйте{" "}
-              <code>.env.example</code> в <code>.env</code> и впишите{" "}
-              <code>TWOGIS_API_KEY</code>. Сейчас будет снапшот.
-            </>
-          ) : (
-            <>
-              <b>Live-парсер не запущен</b> — прогонйдёт на снапшоте. Для живых
-              данных: <code>npm run parse</code>
+              {" "}
+              · категория <b>{category}</b>
             </>
           )}
         </div>
@@ -222,12 +186,7 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
               <>
                 <div className="source-run-stats">
                   <span>
-                    режим:{" "}
-                    <b
-                      className={r.mode === "live" ? "mode-live" : "mode-snap"}
-                    >
-                      {r.mode === "live" ? "live · 2ГИС API" : "снапшот"}
-                    </b>
+                    режим: <b className="mode-snap">локальные данные</b>
                   </span>
                   {r.ms > 0 && <span>{r.ms} мс</span>}
                 </div>
@@ -247,9 +206,8 @@ export function ParseModal({ onClose }: { onClose: () => void }) {
               {summary.added === 0 && "(все уже были в списке)"}
             </span>
             <span className="hint">
-              {summary.anyLive
-                ? "Часть данных пришла из живого 2ГИС. У live-карточек нет телефонов — это ограничение базового тарифа API, контакты открываются по ссылке на источник."
-                : "Все данные из снапшота: запустите npm run parse и укажите ключ, чтобы получать свежие карточки."}
+              Все карточки — из локального набора поставщиков; живых запросов к
+              внешним API нет.
             </span>
           </div>
         )}

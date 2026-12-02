@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CompareModal } from "./components/CompareModal";
 import { DetailsPanel } from "./components/DetailsPanel";
-import { ParseModal } from "./components/ParseModal";
 import { ResultsTable } from "./components/ResultsTable";
 import { Sidebar } from "./components/Sidebar";
 import { SupplierCard } from "./components/SupplierCard";
@@ -12,7 +11,6 @@ import {
   Download,
   Grid,
   Moon,
-  Refresh,
   Rows,
   Scale,
   Search,
@@ -32,7 +30,6 @@ export function App() {
   const { state, scored, patch, setFilter, toggleCompare, setQuery } = useApp();
   const [selected, setSelected] = useState<Scored | null>(null);
   const [showCompare, setShowCompare] = useState(false);
-  const [showParse, setShowParse] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(state.query);
 
@@ -64,7 +61,6 @@ export function App() {
       if (e.key === "Escape") {
         setSelected(null);
         setShowCompare(false);
-        setShowParse(false);
       }
     };
     window.addEventListener("keydown", handler);
@@ -120,13 +116,6 @@ export function App() {
         </div>
 
         <div className="header-actions">
-          <button
-            className="btn btn-sm"
-            onClick={() => setShowParse(true)}
-            title="Запустить парсинг из открытых источников"
-          >
-            <Refresh size={14} /> Обновить
-          </button>
           <button
             className="btn btn-sm"
             onClick={() => {
@@ -324,7 +313,6 @@ export function App() {
           onClose={() => setShowCompare(false)}
         />
       )}
-      {showParse && <ParseModal onClose={() => setShowParse(false)} />}
 
       {/* Toast */}
       {toast && <div className="toast show">{toast}</div>}
