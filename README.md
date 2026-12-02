@@ -10,7 +10,31 @@ React + TypeScript (Vite). Помогает менеджеру по закупк
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # production-сборка в dist/
+npm run preview    # локальный просмотр production-сборки
 ```
+
+## Деплой на GitHub Pages
+
+Деплой автоматизирован workflow'ом `.github/workflows/deploy.yml`: при пуше в
+`master` (и при ручном запуске с вкладки Actions) он ставит зависимости,
+проверяет типы, собирает `dist/` и публикует сайт.
+
+Разово включите публикацию через Actions:
+
+1. Репозиторий → **Settings → Pages**.
+2. В разделе **Build and deployment** выбрать **Source: GitHub Actions**.
+
+Дальше просто пушьте в `master` — через минуту сайт будет доступен по адресу
+репозитория:
+
+```
+https://<ваш-логин>.github.io/supplier-scout/
+```
+
+Vite в production-сборке прописывает `base = /<репозиторий>/` (в CI имя берётся
+из `GITHUB_REPOSITORY`, локально — фолбэк в `vite.config.ts`), поэтому ассеты
+корректно грузятся из подпапки. При смене имени репозитория или переезде на
+кастомный домен поправьте `base` и фолбэкное имя в `vite.config.ts`.
 
 ## Что умеет
 
@@ -78,4 +102,5 @@ src/
   store/AppContext.tsx  состояние приложения и производные данные
   components/           Sidebar, SupplierCard, ResultsTable, DetailsPanel,
                         CompareModal, ParseModal, ui, icons
+.github/workflows/      deploy.yml — сборка и публикация на GitHub Pages
 ```
