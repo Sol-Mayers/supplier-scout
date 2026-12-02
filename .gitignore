@@ -1,0 +1,9 @@
+node_modules
+dist
+.smoke.cjs
+.rsmoke.cjs
+.render.cjs
+*.log
+*.local
+.env
+.DS_Store
