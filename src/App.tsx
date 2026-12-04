@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CompareModal } from "./components/CompareModal";
 import { DetailsPanel } from "./components/DetailsPanel";
 import { ResultsTable } from "./components/ResultsTable";
@@ -23,6 +23,7 @@ import {
   suppliersToCSV,
 } from "./lib/export";
 import { plural } from "./lib/format";
+import { initScrollChain } from "./lib/scrollChain";
 import { useApp } from "./store/AppContext";
 import type { Scored, SortKey } from "./types";
 
@@ -32,6 +33,14 @@ export function App() {
   const [showCompare, setShowCompare] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(state.query);
+
+  // На мобильных фильтры и выдача скроллятся по очереди (см. lib/scrollChain.ts).
+  const appBodyRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!appBodyRef.current || !mainRef.current) return;
+    return initScrollChain(appBodyRef.current, mainRef.current);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -158,12 +167,12 @@ export function App() {
         </div>
       </header>
 
-      <div className="app-body">
+      <div className="app-body" ref={appBodyRef}>
         {/* Sidebar */}
         <Sidebar />
 
         {/* Main */}
-        <main className="main">
+        <main className="main" ref={mainRef}>
           {/* Toolbar */}
           <div className="toolbar">
             <div className="result-count">

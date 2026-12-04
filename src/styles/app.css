@@ -1569,14 +1569,41 @@ textarea {
   }
 }
 @media (max-width: 768px) {
+  /*
+   * Мобильная прокрутка: фильтры и выдача скроллятся последовательно, а не
+   * два независимых скролла рядом.
+   *
+   * Высота контента .app-body на 45vh больше экрана (45vh у фильтров + 100% у
+   * выдачи), поэтому у контейнера появляется собственный запас прокрутки ровно
+   * на высоту блока фильтров:
+   *   1) скролл внутри фильтров до упора;
+   *   2) прокрутка .app-body — фильтры уходят за верхний край, выдача
+   *      занимает весь экран;
+   *   3) скролл внутри выдачи (его включает lib/scrollChain.ts, иначе жест в
+   *      выдаче утащил бы её вверх раньше, чем скрылись фильтры).
+   * Обратное направление симметрично и работает на нативном scroll chaining.
+   */
   .app-body {
     flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .sidebar {
     width: 100%;
+    height: 45vh;
+    /* flex: none — иначе базовый flex-shrink/flex-basis искажают высоту. */
+    flex: none;
     border-right: none;
     border-bottom: 1px solid var(--border);
-    max-height: 45vh;
+    overflow-y: auto;
+  }
+  .main {
+    /* 100% = высота .app-body, а не остаток после фильтров: на дне прокрутки
+       выдачи именно столько и занимает. flex: none обязателен — базовое
+       flex: 1 даёт flex-basis: 0% и переопределяет height в column-контейнере. */
+    flex: none;
+    height: 100%;
+    overflow: hidden;
   }
   .cards-grid {
     grid-template-columns: 1fr;
